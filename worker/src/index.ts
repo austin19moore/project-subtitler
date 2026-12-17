@@ -7,7 +7,9 @@ const log = createLogger('worker');
 
 const SOURCE_LANGUAGE = process.env.SOURCE_LANGUAGE || 'ja';
 const TARGET_LANGUAGE = process.env.TARGET_LANGUAGE || 'en';
+const TRANSLATION_PROVIDER = process.env.TRANSLATION_PROVIDER || 'openai';
 const OPENAI_MODEL = process.env.OPENAI_MODEL || 'gpt-4o-mini';
+const OPENROUTER_TRANSLATION_MODEL = process.env.OPENROUTER_TRANSLATION_MODEL || 'deepseek/deepseek-flash-latest';
 const TRANSCRIPTION_CONTEXT_LENGTH = Number(process.env.TRANSCRIPTION_CONTEXT_LENGTH || 5);
 const TRANSCRIPTION_CONFIDENCE_THRESHOLD = Number(process.env.TRANSCRIPTION_CONFIDENCE_THRESHOLD || 0.65);
 const MAX_START_ATTEMPTS = Number(process.env.MAX_START_ATTEMPTS || 3);
@@ -19,7 +21,12 @@ const SLUG = requireEnv(log, 'SLUG');
 const BROADCAST_URL = requireEnv(log, 'BROADCAST_URL');
 const BROADCAST_SECRET=requireEnv(log, 'BROADCAST_SECRET');
 const DEEPGRAM_API_KEY=requireEnv(log, 'DEEPGRAM_API_KEY');
-const OPENAI_API_KEY=requireEnv(log, 'OPENAI_API_KEY');
+const OPENAI_API_KEY = process.env.OPENAI_API_KEY;
+const OPENROUTER_API_KEY = process.env.OPENROUTER_API_KEY;
+if (!OPENAI_API_KEY && !OPENROUTER_API_KEY) {
+    log.critical('Either OPENAI_API_KEY or OPENROUTER_API_KEY must be set');
+    process.exit(1);
+}
 
 if (KEYTERMS) {
     KEYTERMS = KEYTERMS ? KEYTERMS.split(',') : [];
@@ -48,7 +55,19 @@ const main = async (): Promise<void> => {
     }
     if (!pcm) throw new Error('Audio pipeline failed to start');
 
-    const openai = new OpenAIClient(OPENAI_API_KEY, SOURCE_LANGUAGE, TARGET_LANGUAGE, OPENAI_MODEL, TRANSCRIPTION_CONTEXT_LENGTH, KEYTERMS as string[], TRANSCRIPTION_CONFIDENCE_THRESHOLD);
+    const translationModel = TRANSLATION_PROVIDER === 'openrouter' ? OPENROUTER_TRANSLATION_MODEL : OPENAI_MODEL;
+    const translationKey = TRANSLATION_PROVIDER === 'openrouter' ? (OPENROUTER_API_KEY ?? OPENAI_API_KEY) : (OPENAI_API_KEY ?? OPENROUTER_API_KEY);
+    const openai = new OpenAIClient(
+        translationKey!,
+        SOURCE_LANGUAGE,
+        TARGET_LANGUAGE,
+        translationModel,
+        TRANSCRIPTION_CONTEXT_LENGTH,
+        KEYTERMS as string[],
+        TRANSCRIPTION_CONFIDENCE_THRESHOLD,
+        TRANSLATION_PROVIDER,
+        OPENROUTER_API_KEY
+    );
 
     // deepgram transcribe (read from pcm, feed chunks to Deepgram WebSocket)
     const deepgram = new Deepgram(DEEPGRAM_API_KEY, SOURCE_LANGUAGE, KEYTERMS as string[]);

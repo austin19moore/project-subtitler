@@ -8,18 +8,23 @@ const workerIdleSince = new Map<string, number>();
 
 const WATCHER_POLL_INTERVAL = Number(process.env.WATCHER_POLL_INTERVAL || 5000);
 const WORKER_IMAGE = process.env.WORKER_IMAGE || "project-subtitler-worker";
-const OPENAI_MODEL = process.env.OPENAI_MODEL || "gpt-4o-mini";
-const TRANSCRIPTION_CONTEXT_LENGTH = Number(process.env.TRANSCRIPTION_CONTEXT_LENGTH || 5);
-const WORKER_IDLE_TIMEOUT_MS = Number(process.env.WORKER_IDLE_TIMEOUT_MS || 120000);
-const DEEPGRAM_MAX_RECONNECT_ATTEMPTS = Number(process.env.DEEPGRAM_MAX_RECONNECT_ATTEMPTS || 5);
 const WORKER_NETWORK = process.env.WORKER_NETWORK || 'project-subtitler_default';
 const LISTENER_CHECK_INTERVAL = Number(process.env.LISTENER_CHECK_INTERVAL || 30000);
 const IDLE_SHUTDOWN_TIMEOUT = Number(process.env.IDLE_SHUTDOWN_TIMEOUT || 60000);
 
 const BROADCAST_SECRET = requireEnv(log, 'BROADCAST_SECRET');
-const DEEPGRAM_API_KEY = requireEnv(log, 'DEEPGRAM_API_KEY');
-const OPENAI_API_KEY = requireEnv(log, 'OPENAI_API_KEY');
 const BROADCAST_URL = requireEnv(log, 'BROADCAST_URL');
+const OPENAI_API_KEY = process.env.OPENAI_API_KEY;
+const OPENROUTER_API_KEY = process.env.OPENROUTER_API_KEY;
+const DEEPGRAM_API_KEY = process.env.DEEPGRAM_API_KEY;
+if (!OPENAI_API_KEY && !OPENROUTER_API_KEY) {
+    log.critical('Either OPENAI_API_KEY or OPENROUTER_API_KEY must be set');
+    process.exit(1);
+}
+if (!DEEPGRAM_API_KEY) {
+    log.critical('DEEPGRAM_API_KEY must be set');
+    process.exit(1);
+}
 
 const main = async (): Promise<void> => {
     const whitelist: WhitelistEntry[] = getWhitelist();
@@ -79,11 +84,14 @@ const pollWhitelist = async (whitelist: WhitelistEntry[]): Promise<void> => {
                             'TARGET_LANGUAGE=' + entry.targetLanguage,
                             'DEEPGRAM_API_KEY=' + DEEPGRAM_API_KEY,
                             'OPENAI_API_KEY=' + OPENAI_API_KEY,
-                            'OPENAI_MODEL=' + OPENAI_MODEL,
-                            'TRANSCRIPTION_CONTEXT_LENGTH=' + TRANSCRIPTION_CONTEXT_LENGTH,
+                            'TRANSLATION_PROVIDER=' + (process.env.TRANSLATION_PROVIDER || "openai"),
+                            'OPENAI_MODEL=' + (process.env.OPENAI_MODEL || "gpt-4o-mini"),
+                            'OPENROUTER_API_KEY=' + (OPENROUTER_API_KEY || ''),
+                            'OPENROUTER_TRANSLATION_MODEL=' + (process.env.OPENROUTER_TRANSLATION_MODEL || "~deepseek/deepseek-flash-latest"),
+                            'TRANSCRIPTION_CONTEXT_LENGTH=' + Number(process.env.TRANSCRIPTION_CONTEXT_LENGTH || 5),
                             'ALERT_WEBHOOK_URL=' + (process.env.ALERT_WEBHOOK_URL || ''),
-                            'WORKER_IDLE_TIMEOUT_MS=' + WORKER_IDLE_TIMEOUT_MS,
-                            'DEEPGRAM_MAX_RECONNECT_ATTEMPTS=' + DEEPGRAM_MAX_RECONNECT_ATTEMPTS,
+                            'WORKER_IDLE_TIMEOUT_MS=' + Number(process.env.WORKER_IDLE_TIMEOUT_MS || 120000),
+                            'DEEPGRAM_MAX_RECONNECT_ATTEMPTS=' + Number(process.env.DEEPGRAM_MAX_RECONNECT_ATTEMPTS || 5),
                             'BROADCAST_URL=' + BROADCAST_URL,
                             'BROADCAST_SECRET=' + BROADCAST_SECRET,
                             'NODE_ENV=' + process.env.NODE_ENV,

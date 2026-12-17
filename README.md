@@ -47,7 +47,7 @@ docker compose up -d
 
 - Uses [`@deepgram/sdk`](https://github.com/deepgram-devs/deepgram-sdk-js) to transcribe the stream.
 
-- Uses [`openai`](https://github.com/openai/openai-node) to translate.
+- Uses [`OpenAI SDK`](https://github.com/openai/openai-node) to translate to translate through the ['OpenAI API'](https://developers.openai.com/api/docs). Alternatively supports ['OpenRouter'](https://openrouter.ai) for translation.
 
 ### broadcast
 

@@ -11,8 +11,23 @@ export class OpenAIClient {
     private context: string[] = [];
     private translationContext: string[] = [];
 
-    constructor(apiKey: string, sourceLanguage: string, targetLanguage: string, model: string, contextLength: number, keyterms: string[], confidenceThreshold: number) {
-        this.openai = new OpenAI({ apiKey });
+    constructor(
+        apiKey: string,
+        sourceLanguage: string,
+        targetLanguage: string,
+        model: string,
+        contextLength: number,
+        keyterms: string[],
+        confidenceThreshold: number,
+        provider?: string,
+        openrouterKey?: string
+    ) {
+        const config: { apiKey: string; baseURL?: string } = { apiKey };
+        if (provider === 'openrouter') {
+            config.apiKey = openrouterKey ?? apiKey;
+            config.baseURL = 'https://openrouter.ai/api/v1';
+        }
+        this.openai = new OpenAI(config);
         this.sourceLanguage = sourceLanguage;
         this.targetLanguage = targetLanguage;
         this.model = model;
@@ -78,7 +93,7 @@ export class OpenAIClient {
     }
 
     private markLowConfidenceWords = (text: string, words?: { word?: string; confidence?: number }[], threshold = 0.65): string => {
-    if (!words || words.length === 0) return text;
-    return words.map(w => (w.confidence !== undefined && w.confidence <= threshold ? `${w.word ?? ''}[?]` : w.word ?? '')).join('');
-};
+        if (!words || words.length === 0) return text;
+        return words.map(w => (w.confidence !== undefined && w.confidence <= threshold ? `${w.word ?? ''}[?]` : w.word ?? '')).join('');
+    };
 }
