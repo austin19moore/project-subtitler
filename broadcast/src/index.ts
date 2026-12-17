@@ -31,7 +31,6 @@ setInterval(() => {
 }, 60000);
 
 const sseLimiter = rateLimit({ windowMs: 60000, limit: 120, standardHeaders: 'draft-8', legacyHeaders: false });
-const statusGetLimiter = rateLimit({ windowMs: 60000, limit: 120, standardHeaders: 'draft-8', legacyHeaders: false });
 
 // timingSafeEqual prevents timing attacks
 const isAuthorized = (req: express.Request): boolean => {
@@ -90,6 +89,9 @@ app.post('/broadcast', (req: express.Request, res: express.Response) => {
 });
 
 app.get('/listeners/:channel', (req: express.Request, res: express.Response) => {
+    if (!isAuthorized(req)) {
+        return res.status(401).send('unauthorized');
+    }
     const channel = req.params.channel;
     if (!isValidChannel(channel)) {
         return res.status(400).send('invalid channel');
@@ -98,7 +100,7 @@ app.get('/listeners/:channel', (req: express.Request, res: express.Response) => 
     res.json({ count: ch ? ch.sessionCount : 0 });
 });
 
-app.get('/status', statusGetLimiter, (req: express.Request, res: express.Response) => {
+app.get('/status', (req: express.Request, res: express.Response) => {
     const channel = req.query.channel;
     if (!isValidChannel(channel)) {
         return res.status(400).send('missing or invalid channel');

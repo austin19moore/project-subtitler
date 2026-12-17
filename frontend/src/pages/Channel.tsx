@@ -44,7 +44,7 @@ export const Channel = () => {
 			}
 		};
 		fetchStatus();
-		const interval = setInterval(fetchStatus, 30000);
+		const interval = setInterval(fetchStatus, 5000);
 		return () => clearInterval(interval);
 	}, [streamer]);
 
@@ -84,7 +84,7 @@ export const Channel = () => {
 				<div className="flex flex-row items-center gap-4">
 					<Link
 						to="/"
-						className="px-4 py-2 bg-neutral-800 rounded-lg font-bold text-sm transition hover:-translate-y-0.5 hover:bg-neutral-700 focus-visible:ring-2 focus-visible:ring-neutral-400"
+						className="px-4 py-2 bg-neutral-800 rounded-lg font-bold text-sm transition hover:bg-neutral-700 focus-visible:ring-2 focus-visible:ring-neutral-400"
 					>
 						Back to Directory
 					</Link>
@@ -100,14 +100,14 @@ export const Channel = () => {
 				<div className="flex flex-row items-center gap-4">
 					<Link
 						to="/"
-						className="px-4 py-2 bg-neutral-800 rounded-lg font-bold text-sm transition hover:-translate-y-0.5 hover:bg-neutral-700 focus-visible:ring-2 focus-visible:ring-neutral-400"
+						className="px-4 py-2 bg-neutral-800 rounded-lg font-bold text-sm transition hover:bg-neutral-700 focus-visible:ring-2 focus-visible:ring-neutral-400"
 					>
 						Back to Directory
 					</Link>
 					<div className="text-lg font-bold">Not live right now</div>
 				</div>
 				<div className="mt-4 px-4 text-center text-sm text-neutral-400">
-					If the stream has just started or you are the first viewer, this page should update automatically within 30-60s, otherwise try manually refreshing the page
+					If the stream has just started or you are the first viewer, this page should update automatically within 5-10s, otherwise try manually refreshing the page
 				</div>
 			</div>
 		);
@@ -117,7 +117,7 @@ export const Channel = () => {
 		<div className="h-dvh flex flex-col gap-4 md:gap-6 w-full max-w-screen-2xl mx-auto px-4 md:px-8 py-3 md:py-6">
 			<Link
 				to="/"
-				className="self-start px-4 py-2 bg-neutral-800 rounded-lg font-bold text-sm transition hover:-translate-y-0.5 hover:bg-neutral-700 focus-visible:ring-2 focus-visible:ring-neutral-400"
+				className="self-start px-4 py-2 bg-neutral-800 rounded-lg font-bold text-sm transition hover:bg-neutral-700 focus-visible:ring-2 focus-visible:ring-neutral-400"
 			>
 				Back to Directory
 			</Link>
@@ -151,7 +151,7 @@ export const Channel = () => {
                             No translations yet
                         </div>
                         <div className="h-full flex items-center justify-center text-center text-sm mt-4 text-neutral-400/35">
-                            If the stream has just started or you are the first viewer, translations should update automatically within 30-60s, otherwise try manually refreshing the page
+                            If the stream has just started or you are the first viewer, translations should update automatically within 5-10s, otherwise try manually refreshing the page
                         </div>
                     </div>
 				) : (

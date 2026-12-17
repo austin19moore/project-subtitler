@@ -1,7 +1,7 @@
 import { StrictMode } from "react"
 import { createRoot } from "react-dom/client"
 import { App } from "./App"
-import { HashRouter as Router } from "react-router"
+import { BrowserRouter as Router } from "react-router"
 import "./styles/App.css"
 
 const container = document.getElementById("root")

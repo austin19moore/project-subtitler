@@ -6,7 +6,7 @@ const docker = new Dockerode({ socketPath: '/var/run/docker.sock' });
 const log = createLogger('watcher');
 const workerIdleSince = new Map<string, number>();
 
-const WATCHER_POLL_INTERVAL = Number(process.env.WATCH_POLL_INTERVAL || 60000);
+const WATCHER_POLL_INTERVAL = Number(process.env.WATCHER_POLL_INTERVAL || 5000);
 const WORKER_IMAGE = process.env.WORKER_IMAGE || "project-subtitler-worker";
 const OPENAI_MODEL = process.env.OPENAI_MODEL || "gpt-4o-mini";
 const TRANSCRIPTION_CONTEXT_LENGTH = Number(process.env.TRANSCRIPTION_CONTEXT_LENGTH || 5);
@@ -134,7 +134,10 @@ const getListenerCount = async (slug: string): Promise<number> => {
         const controller = new AbortController();
         const timeout = setTimeout(() => controller.abort(), 5000);
         try {
-            const response = await fetch(`${BROADCAST_URL}/listeners/${slug}`, { signal: controller.signal });
+            const response = await fetch(`${BROADCAST_URL}/listeners/${slug}`, {
+                signal: controller.signal,
+                headers: { Authorization: `Bearer ${BROADCAST_SECRET}` },
+            });
             if (!response.ok) return 0;
             const data = await response.json() as { count: number };
             return data.count || 0;

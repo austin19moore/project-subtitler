@@ -8,7 +8,7 @@ export const Directory = () => {
             <div className="flex flex-wrap justify-center gap-12 max-w-4xl w-full">
                 {streamers.map((streamer) => (
                     <Link
-                        className="flex bg-neutral-800 rounded-lg transition px-6 py-4 gap-4 hover:-translate-y-0.5 hover:bg-neutral-700 focus-visible:ring-2 focus-visible:ring-neutral-400 w-72"
+                        className="flex bg-neutral-800 rounded-lg transition px-6 py-4 gap-4 hover:bg-neutral-700 focus-visible:ring-2 focus-visible:ring-neutral-400 w-72"
                         to={`/${streamer.slug}`}
                         key={streamer.slug}
                     >
