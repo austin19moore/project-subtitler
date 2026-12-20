@@ -1,15 +1,19 @@
 import { createLogger, requireEnv } from '@project-subtitler/shared';
 import { startAudioPipeline } from './audio.ts';
 import { Deepgram } from './deepgram.ts';
+import { OpenRouterTranscriber } from './openrouter.ts';
 import { OpenAIClient } from './openai.ts';
+import type { Transcriber } from './transcriber.ts';
 
 const log = createLogger('worker');
 
 const SOURCE_LANGUAGE = process.env.SOURCE_LANGUAGE || 'ja';
 const TARGET_LANGUAGE = process.env.TARGET_LANGUAGE || 'en';
 const TRANSLATION_PROVIDER = process.env.TRANSLATION_PROVIDER || 'openai';
+const TRANSCRIPTION_PROVIDER = process.env.TRANSCRIPTION_PROVIDER || 'deepgram';
 const OPENAI_MODEL = process.env.OPENAI_MODEL || 'gpt-4o-mini';
 const OPENROUTER_TRANSLATION_MODEL = process.env.OPENROUTER_TRANSLATION_MODEL || 'deepseek/deepseek-flash-latest';
+const OPENROUTER_TRANSCRIPTION_MODEL = process.env.OPENROUTER_TRANSCRIPTION_MODEL || 'cohere/transcribe-2';
 const TRANSCRIPTION_CONTEXT_LENGTH = Number(process.env.TRANSCRIPTION_CONTEXT_LENGTH || 5);
 const TRANSCRIPTION_CONFIDENCE_THRESHOLD = Number(process.env.TRANSCRIPTION_CONFIDENCE_THRESHOLD || 0.65);
 const MAX_START_ATTEMPTS = Number(process.env.MAX_START_ATTEMPTS || 3);
@@ -19,12 +23,23 @@ let KEYTERMS: string | string[] | undefined = process.env.KEYTERMS;
 const STREAM_URL = requireEnv(log, 'STREAM_URL');
 const SLUG = requireEnv(log, 'SLUG');
 const BROADCAST_URL = requireEnv(log, 'BROADCAST_URL');
-const BROADCAST_SECRET=requireEnv(log, 'BROADCAST_SECRET');
-const DEEPGRAM_API_KEY=requireEnv(log, 'DEEPGRAM_API_KEY');
+const BROADCAST_SECRET = requireEnv(log, 'BROADCAST_SECRET');
+const DEEPGRAM_API_KEY = process.env.DEEPGRAM_API_KEY;
 const OPENAI_API_KEY = process.env.OPENAI_API_KEY;
 const OPENROUTER_API_KEY = process.env.OPENROUTER_API_KEY;
+
 if (!OPENAI_API_KEY && !OPENROUTER_API_KEY) {
     log.critical('Either OPENAI_API_KEY or OPENROUTER_API_KEY must be set');
+    process.exit(1);
+}
+
+if (TRANSCRIPTION_PROVIDER === 'deepgram' && !DEEPGRAM_API_KEY) {
+    log.critical('DEEPGRAM_API_KEY must be set when using TRANSCRIPTION_PROVIDER=deepgram');
+    process.exit(1);
+}
+
+if (TRANSCRIPTION_PROVIDER === 'openrouter' && !OPENROUTER_API_KEY) {
+    log.critical('OPENROUTER_API_KEY must be set when using TRANSCRIPTION_PROVIDER=openrouter');
     process.exit(1);
 }
 
@@ -69,13 +84,26 @@ const main = async (): Promise<void> => {
         OPENROUTER_API_KEY
     );
 
-    // deepgram transcribe (read from pcm, feed chunks to Deepgram WebSocket)
-    const deepgram = new Deepgram(DEEPGRAM_API_KEY, SOURCE_LANGUAGE, KEYTERMS as string[]);
-    deepgram.startIdleWatchdog();
-    // maintain arrival order
+    let transcriber: Transcriber;
+    if (TRANSCRIPTION_PROVIDER === 'openrouter') {
+        transcriber = new OpenRouterTranscriber(
+            OPENROUTER_API_KEY!,
+            SOURCE_LANGUAGE,
+            KEYTERMS as string[],
+            OPENROUTER_TRANSCRIPTION_MODEL
+        );
+    } else if (TRANSCRIPTION_PROVIDER === 'deepgram') {
+        transcriber = new Deepgram(DEEPGRAM_API_KEY!, SOURCE_LANGUAGE, KEYTERMS as string[]);
+    } else {
+        log.critical(`Unknown TRANSCRIPTION_PROVIDER: ${TRANSCRIPTION_PROVIDER}`);
+        process.exit(1);
+    }
+
+    transcriber.startIdleWatchdog();
+
     let translations: Promise<void> = Promise.resolve();
 
-    deepgram.connect(pcm, (text, isFinal, words) => {
+    transcriber.connect(pcm, (text, isFinal, words) => {
         if (!isFinal) return;
         log.debug('transcribed:', text);
         if (shouldSkipTranscript(text)) {
@@ -86,7 +114,6 @@ const main = async (): Promise<void> => {
             .then(() => openai.translate(text, words))
             .then(translation => {
                 log.debug('translated:', translation);
-                // send to broadcast
                 return pushToBroadcast({
                     channel: SLUG,
                     transcript: text,
@@ -97,13 +124,13 @@ const main = async (): Promise<void> => {
                 log.error('Translation failed: ', err);
             });
     }).catch(err => {
-        log.critical(`Deepgram connect failed: `, err);
+        log.critical(`Transcriber connect failed: `, err);
         process.exit(1);
     });
 
     process.on('SIGTERM', () => {
-        deepgram.close();
-        deepgram.cancelPcm();
+        transcriber.close();
+        transcriber.cancelPcm();
         process.exit(0);
     });
 }

@@ -1,31 +1,24 @@
 import { DeepgramClient } from '@deepgram/sdk'
 import type { V1Socket } from '@deepgram/sdk/listen/v1';
+import { Transcriber } from './transcriber.ts';
+import type { TranscriptCallback } from './transcriber.ts';
 import { createLogger } from '@project-subtitler/shared';
 
 const log = createLogger('worker');
-type TranscriptWord = { word?: string; confidence?: number };
-type TranscriptCallback = (text: string, isFinal: boolean, words?: TranscriptWord[]) => void;
 
-export class Deepgram {
+export class Deepgram extends Transcriber {
     private client: DeepgramClient;
     private socket = null as V1Socket | null;
-    private sourceLanguage: string;
-    private keyterms: string[];
-    private closed = false;
     private reconnecting = false;
     private reconnectAttempts = 0;
     private readonly maxReconnectAttempts = Number(process.env.DEEPGRAM_MAX_RECONNECT_ATTEMPTS || 5);
-    private readonly idleTimeoutMs = Number(process.env.WORKER_IDLE_TIMEOUT_MS || 120000);
     private readonly vadThreshold = process.env.DEEPGRAM_VAD_THRESHOLD || '0.6';
     private readonly vadPreendBufferMs = process.env.DEEPGRAM_VAD_PREEND_BUFFER_MS || '300';
-    private lastAudioAt = Date.now();
-    private idleTimer: NodeJS.Timeout | null = null;
     private pcmReader: ReadableStreamDefaultReader<Uint8Array> | null = null;
 
     constructor(apiKey: string, sourceLanguage: string, keyterms: string[]) {
+        super(sourceLanguage, keyterms);
         this.client = new DeepgramClient({ apiKey });
-        this.sourceLanguage = sourceLanguage;
-        this.keyterms = keyterms;
     }
 
     private async connectSocket(onTranscript: TranscriptCallback) {
@@ -58,7 +51,7 @@ export class Deepgram {
                 }
             }
             if (data.type === 'SpeechStarted') {
-                this.lastAudioAt = Date.now();
+                this.updateLastAudio();
             }
         });
 
@@ -119,17 +112,6 @@ export class Deepgram {
 
     cancelPcm() {
         this.pcmReader?.cancel().catch(() => {});
-    }
-
-    startIdleWatchdog() {
-        this.idleTimer = setInterval(() => {
-            const idleMs = Date.now() - this.lastAudioAt;
-            if (idleMs > this.idleTimeoutMs) {
-                log.info(`No audio received for ${Math.round(idleMs / 1000)}s, shutting down worker`);
-                this.close();
-                process.exit(0);
-            }
-        }, 10000);
     }
 
     close() {

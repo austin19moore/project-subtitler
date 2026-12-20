@@ -10,6 +10,7 @@ export class OpenAIClient {
     private confidenceThreshold: number;
     private context: string[] = [];
     private translationContext: string[] = [];
+    private isOpenRouter: boolean;
 
     constructor(
         apiKey: string,
@@ -23,7 +24,8 @@ export class OpenAIClient {
         openrouterKey?: string
     ) {
         const config: { apiKey: string; baseURL?: string } = { apiKey };
-        if (provider === 'openrouter') {
+        this.isOpenRouter = provider === 'openrouter';
+        if (this.isOpenRouter) {
             config.apiKey = openrouterKey ?? apiKey;
             config.baseURL = 'https://openrouter.ai/api/v1';
         }
@@ -77,6 +79,10 @@ export class OpenAIClient {
         const response = await this.openai.responses.create({
             model: this.model,
             input: prompt,
+            ...(this.isOpenRouter
+                ? { extra_body: { reasoning: { enabled: false } } }
+                : { reasoning: { effort: "none" }}
+            ),
         });
 
         this.context.push(marked);

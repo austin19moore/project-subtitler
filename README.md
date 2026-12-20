@@ -47,7 +47,11 @@ docker compose up -d
 
 - Uses [`@deepgram/sdk`](https://github.com/deepgram-devs/deepgram-sdk-js) to transcribe the stream.
 
-- Uses [`OpenAI SDK`](https://github.com/openai/openai-node) to translate to translate through the ['OpenAI API'](https://developers.openai.com/api/docs). Alternatively supports ['OpenRouter'](https://openrouter.ai) for translation.
+- Uses [`OpenAI SDK`](https://github.com/openai/openai-node) to translate through the ['OpenAI API'](https://developers.openai.com/api/docs).
+
+- Alternatively supports ['OpenRouter'](https://openrouter.ai) for translation/transcription.
+
+- Uses ['FluidVad'](https://github.com/FluidInference/FluidVad) for speech segmentation (Only for non Deepgram providers, since Deepgram has built in VAD)
 
 ### broadcast
 

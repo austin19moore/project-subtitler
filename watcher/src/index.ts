@@ -21,8 +21,8 @@ if (!OPENAI_API_KEY && !OPENROUTER_API_KEY) {
     log.critical('Either OPENAI_API_KEY or OPENROUTER_API_KEY must be set');
     process.exit(1);
 }
-if (!DEEPGRAM_API_KEY) {
-    log.critical('DEEPGRAM_API_KEY must be set');
+if (!DEEPGRAM_API_KEY && !OPENROUTER_API_KEY) {
+    log.critical('Either DEEPGRAM_API_KEY or OPENROUTER_API_KEY must be set');
     process.exit(1);
 }
 
@@ -82,12 +82,14 @@ const pollWhitelist = async (whitelist: WhitelistEntry[]): Promise<void> => {
                             'KEYTERMS=' + entry.keyterms.join(","),
                             'SOURCE_LANGUAGE=' + entry.sourceLanguage,
                             'TARGET_LANGUAGE=' + entry.targetLanguage,
-                            'DEEPGRAM_API_KEY=' + DEEPGRAM_API_KEY,
-                            'OPENAI_API_KEY=' + OPENAI_API_KEY,
+                            'DEEPGRAM_API_KEY=' + (DEEPGRAM_API_KEY || ''),
+                            'OPENAI_API_KEY=' + (OPENAI_API_KEY || ''),
                             'TRANSLATION_PROVIDER=' + (process.env.TRANSLATION_PROVIDER || "openai"),
+                            'TRANSCRIPTION_PROVIDER=' + (process.env.TRANSCRIPTION_PROVIDER || "deepgram"),
                             'OPENAI_MODEL=' + (process.env.OPENAI_MODEL || "gpt-4o-mini"),
                             'OPENROUTER_API_KEY=' + (OPENROUTER_API_KEY || ''),
                             'OPENROUTER_TRANSLATION_MODEL=' + (process.env.OPENROUTER_TRANSLATION_MODEL || "~deepseek/deepseek-flash-latest"),
+                            'OPENROUTER_TRANSCRIPTION_MODEL=' + (process.env.OPENROUTER_TRANSCRIPTION_MODEL || "cohere/transcribe-2"),
                             'TRANSCRIPTION_CONTEXT_LENGTH=' + Number(process.env.TRANSCRIPTION_CONTEXT_LENGTH || 5),
                             'ALERT_WEBHOOK_URL=' + (process.env.ALERT_WEBHOOK_URL || ''),
                             'WORKER_IDLE_TIMEOUT_MS=' + Number(process.env.WORKER_IDLE_TIMEOUT_MS || 120000),
