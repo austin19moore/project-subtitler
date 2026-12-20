@@ -78,11 +78,7 @@ export class OpenAIClient {
 
         const response = await this.openai.responses.create({
             model: this.model,
-            input: prompt,
-            ...(this.isOpenRouter
-                ? { extra_body: { reasoning: { enabled: false } } }
-                : { reasoning: { effort: "none" }}
-            ),
+            input: prompt
         });
 
         this.context.push(marked);
